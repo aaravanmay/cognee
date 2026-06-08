@@ -72,6 +72,12 @@ def chunk_by_sentence(
                     break
 
         if maximum_size and (sentence_size + word_size > maximum_size):
+            # A single word longer than maximum_size must raise here too, not only in the
+            # trailing-sentence path below. Otherwise an oversized token anywhere except the
+            # last position is silently emitted as an over-budget chunk (and flows into
+            # embeddings), while the same token raises ValueError only when it lands last.
+            if word_size > maximum_size:
+                raise ValueError(f"Input word {word} longer than chunking size {maximum_size}.")
             cut_type = "sentence_cut" if word_type_state == "word" else word_type_state
             yield (paragraph_id, sentence, sentence_size, cut_type)
             sentence = word
